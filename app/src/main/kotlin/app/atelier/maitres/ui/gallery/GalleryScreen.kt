@@ -932,7 +932,9 @@ private fun AboutDialog(career: Career, onDismiss: () -> Unit) {
 }
 
 private const val PRIVACY_URL = "https://github.com/loucoumepixel/atelier-des-maitres/blob/main/docs/confidentialite.md"
-private const val SUPPORT_URL = "https://github.com/loucoumepixel/atelier-des-maitres/issues"
+// Une adresse e-mail plutôt que la page GitHub : pas de compte à créer, ni de site réservé
+// aux plus de 13 ans derrière le bouton (règles Google Play Familles).
+private const val SUPPORT_URL = "mailto:loucoumeinteractive@gmail.com?subject=Atelier%20des%20Ma%C3%AEtres"
 
 /** Interpolation entre l'image d'origine (0) et un sépia délavé (1). */
 private fun sepiaMatrix(amount: Float): ColorMatrix {
