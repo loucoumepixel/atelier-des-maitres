@@ -20,23 +20,19 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import app.atelier.maitres.core.Difficulty
-import app.atelier.maitres.ui.gallery.GalleryScreen
+import app.atelier.maitres.ui.home.AtelierShell
+import app.atelier.maitres.ui.home.Tab
 import app.atelier.maitres.ui.intro.StudioIntro
-import app.atelier.maitres.ui.journal.JournalScreen
-import app.atelier.maitres.ui.museum.MuseumScreen
 import app.atelier.maitres.ui.studio.AmbiencePlayer
 import app.atelier.maitres.ui.studio.StudioScreen
 import app.atelier.maitres.ui.theme.AtelierTheme
 import app.atelier.maitres.ui.welcome.WelcomeScreen
 
-/** Écran d'accueil, montré à chaque ouverture de l'application. */
+/** La toile qui se peint toute seule, montrée au tout premier lancement. */
 private const val WELCOME = "accueil"
 
-/** Mon musée, la galerie des toiles terminées. */
-private const val MUSEUM = "musee"
-
-/** Le carnet de l'apprenti : série, succès, histoire. */
-private const val JOURNAL = "carnet"
+/** La toile de la démonstration de l'accueil, qui devient la première toile guidée. */
+private const val FIRST_PAINTING = "nuit_etoilee"
 
 class MainActivity : ComponentActivity() {
     /** L'ambiance de salle sous la galerie et le musée. */
@@ -68,10 +64,13 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             AtelierTheme {
-                // Navigation volontairement simple : un état sauvegardable.
-                // WELCOME à l'ouverture de l'application, "id|NIVEAU" quand une toile est ouverte,
-                // null pour la galerie.
-                var open by rememberSaveable { mutableStateOf<String?>(WELCOME) }
+                // Navigation volontairement simple : deux états sauvegardables. [tab] est l'onglet
+                // affiché ; [open] vaut WELCOME au tout premier lancement, "id|NIVEAU" quand une
+                // toile est ouverte, null sinon.
+                var open by rememberSaveable {
+                    mutableStateOf<String?>(if (career.touches == 0 && !career.guidedDone) WELCOME else null)
+                }
+                var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
                 // L'intro du studio, une fois par lancement (pas à chaque rotation de l'écran).
                 var introShown by rememberSaveable { mutableStateOf(false) }
                 var revealed by rememberSaveable { mutableStateOf(false) }
@@ -79,9 +78,9 @@ class MainActivity : ComponentActivity() {
                 val musicVolume by career.musicVolumeFlow.collectAsState()
                 LaunchedEffect(musicVolume) { ambience.setVolume(musicVolume) }
 
-                // Galerie et musée seulement : l'atelier a la musique de son époque.
+                // Hors de l'atelier seulement : l'atelier a la musique de son époque.
                 LaunchedEffect(open, revealed, onScreen, musicOn) {
-                    ambience.play(revealed && onScreen && musicOn && (open == null || open == MUSEUM))
+                    ambience.play(revealed && onScreen && musicOn && open == null)
                 }
 
                 Box(Modifier.fillMaxSize()) {
@@ -96,11 +95,18 @@ class MainActivity : ComponentActivity() {
                         val painting = parts?.let { repository.painting(it[0]) }
                         val difficulty = parts?.getOrNull(1)?.let { name -> Difficulty.entries.firstOrNull { it.name == name } }
                         if (target == WELCOME) {
-                            WelcomeScreen(career = career, onEnter = { open = null })
-                        } else if (target == JOURNAL) {
-                            JournalScreen(career = career, repository = repository, onBack = { open = null })
-                        } else if (target == MUSEUM) {
-                            MuseumScreen(repository = repository, career = career, onBack = { open = null })
+                            WelcomeScreen(
+                                career = career,
+                                onEnter = {
+                                    // La première toile, guidée pas à pas : celle qui vient de se peindre sous ses yeux.
+                                    val first = repository.painting(FIRST_PAINTING) ?: repository.paintings.value.firstOrNull()
+                                    open = first?.let { "${it.id}|${Difficulty.FACILE.name}" }
+                                },
+                                onSkip = {
+                                    tab = Tab.PAINTINGS
+                                    open = null
+                                },
+                            )
                         } else if (painting != null && difficulty != null) {
                             StudioScreen(
                                 painting = painting,
@@ -110,12 +116,12 @@ class MainActivity : ComponentActivity() {
                                 onBack = { open = null },
                             )
                         } else {
-                            GalleryScreen(
+                            AtelierShell(
                                 repository = repository,
                                 career = career,
+                                tab = tab,
+                                onTab = { tab = it },
                                 onOpen = { p, d -> open = "${p.id}|${d.name}" },
-                                onMuseum = { open = MUSEUM },
-                                onJournal = { open = JOURNAL },
                             )
                         }
                     }

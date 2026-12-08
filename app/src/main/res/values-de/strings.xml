@@ -407,4 +407,47 @@
     <string name="journal_card_go">Öffnen</string>
     <string name="intro_medium">Öl auf Leinwand, 2026</string>
     <string name="guide_language">de</string>
+
+    <!-- Refonte de l'interface (2026-12) : onglets, accueil, filtres, réglages, film. -->
+    <string name="nav_home">Start</string>
+    <string name="nav_paintings">Gemälde</string>
+    <string name="nav_museum">Museum</string>
+    <string name="nav_journal">Notizbuch</string>
+    <string name="settings">Einstellungen</string>
+    <string name="settings_sound">Pinselgeräusche</string>
+    <string name="settings_music">Musik</string>
+    <string name="settings_tour">Geführte Tour wiederholen</string>
+    <string name="settings_tour_done">Die geführte Tour kommt bei deinem nächsten Bild wieder.</string>
+    <string name="settings_about">Info und Datenschutz</string>
+    <string name="home_continue_q">weitermachen, wo du aufgehört hast?</string>
+    <string name="continue_painting">Weiter</string>
+    <string name="gallery_title">Die Gemälde</string>
+    <string name="gallery_count">%1$d / %2$d fertig</string>
+    <string name="filter_all">Alle</string>
+    <string name="filter_todo">Zu malen</string>
+    <string name="filter_started">Begonnen</string>
+    <string name="filter_done">Fertig</string>
+    <string name="filter_all_eras">Alle Epochen</string>
+    <string name="filter_empty">Hier ist noch kein Gemälde.</string>
+    <string name="era_impressionnisme">Impressionismus</string>
+    <string name="era_postimpressionnisme">Postimpressionismus</string>
+    <string name="era_japon">Japan</string>
+    <string name="era_renaissance">Alte Meister</string>
+    <string name="era_romantisme">Romantik</string>
+    <string name="era_expressionnisme">Expressionismus</string>
+    <string name="era_amerique">Amerika</string>
+    <string name="locked_section">Freizuschalten (%1$d)</string>
+    <string name="locked_next">Als Nächstes: %1$s, noch %2$s Tupfer</string>
+    <string name="import_photo">mein Foto malen</string>
+    <string name="level_colours">%1$d Farben</string>
+    <string name="paint_go">Malen!</string>
+    <string name="peek_label">Original</string>
+    <string name="find_label">Finden</string>
+    <string name="welcome_first_cta">Mein erstes Bild</string>
+    <string name="welcome_skip">Kenne ich schon, zu den Gemälden</string>
+    <string name="film_play">Film ansehen</string>
+    <string name="film_share">Film teilen</string>
+    <string name="film_making">Der Film wird erstellt…</string>
+    <string name="film_failed">Der Film konnte nicht erstellt werden.</string>
+    <string name="film_before_after">Vorher / nachher</string>
 </resources>

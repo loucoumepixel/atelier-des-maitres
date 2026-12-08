@@ -232,18 +232,24 @@ private fun PaintDab(
                 label != null -> Text(label, style = number)
             }
         }
-        if (progress != null) {
-            Box(
-                Modifier
-                    .align(Alignment.BottomCenter)
-                    .width(26.dp)
-                    .height(3.dp)
-                    .clip(RoundedCornerShape(2.dp))
-                    .background(if (selected) mark else Color(0x382B1B12))
-                    .drawWithContent {
-                        if (!selected) drawRect(Color(0xD9FFFCF5), size = size.copy(width = size.width * progress))
-                    },
-            )
+        // L'anneau autour du pot : ce qui reste à peindre de cette couleur.
+        if (progress != null && !done) {
+            Canvas(Modifier.size(50.dp)) {
+                val stroke = 3.dp.toPx()
+                val r = size.minDimension / 2f - stroke / 2f
+                val topLeft = Offset(center.x - r, center.y - r)
+                val ring = androidx.compose.ui.geometry.Size(2 * r, 2 * r)
+                drawCircle(Color(0x332B1B12), r, style = Stroke(stroke))
+                drawArc(
+                    if (selected) mark else Color(0xF2FFFCF5),
+                    startAngle = -90f,
+                    sweepAngle = 360f * progress.coerceIn(0f, 1f),
+                    useCenter = false,
+                    topLeft = topLeft,
+                    size = ring,
+                    style = Stroke(stroke, cap = StrokeCap.Round),
+                )
+            }
         }
     }
 }
