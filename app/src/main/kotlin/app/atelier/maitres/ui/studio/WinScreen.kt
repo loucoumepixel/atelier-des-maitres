@@ -107,6 +107,7 @@ fun WinScreen(
     onOneMore: () -> Unit,
     onAdmire: () -> Unit,
     onVarnish: () -> Unit = {},
+    onShareFilm: suspend (PaintFilm) -> Unit = {},
 ) {
     val painting = state.loaded.painting
     val names = rankNames()
@@ -127,6 +128,10 @@ fun WinScreen(
     var varnished by remember { mutableStateOf(career.isVarnished(painting)) }
     val sheen = remember { Animatable(-1f) }
     var split by remember { mutableFloatStateOf(0.5f) }
+    // Le film de la toile d'abord ; « Avant / après » montre la comparaison glissée.
+    val film = remember { runCatching { PaintFilm.of(state) }.getOrNull() }
+    var showFilm by remember { mutableStateOf(film != null) }
+    var makingFilm by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val enter = remember { Animatable(0f) }
     LaunchedEffect(Unit) { enter.animateTo(1f, tween(600)) }
@@ -175,21 +180,49 @@ fun WinScreen(
                 modifier = Modifier.semantics { heading() },
             )
             Spacer(Modifier.height(18.dp))
-            BeforeAfter(
-                state,
-                split = split,
-                onSplit = { split = it },
-                sheen = sheen.value,
-                glossy = varnished,
-                modifier = Modifier.widthIn(max = 460.dp),
-            )
-            Text(
-                stringResource(R.string.win_drag),
-                style = HandStyle,
-                color = Play.Cream.copy(alpha = 0.85f),
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 8.dp),
-            )
+            if (showFilm && film != null) {
+                FilmPlayer(film, Modifier.widthIn(max = 460.dp).fillMaxWidth())
+            } else {
+                BeforeAfter(
+                    state,
+                    split = split,
+                    onSplit = { split = it },
+                    sheen = sheen.value,
+                    glossy = varnished,
+                    modifier = Modifier.widthIn(max = 460.dp),
+                )
+                Text(
+                    stringResource(R.string.win_drag),
+                    style = HandStyle,
+                    color = Play.Cream.copy(alpha = 0.85f),
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+            }
+            if (film != null) {
+                Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    GameButton(
+                        stringResource(if (showFilm) R.string.film_before_after else R.string.film_play),
+                        Color.Transparent,
+                        Color.White,
+                    ) { showFilm = !showFilm }
+                    GameButton(
+                        stringResource(if (makingFilm) R.string.film_making else R.string.film_share),
+                        Color.Transparent,
+                        Color.White,
+                    ) {
+                        if (makingFilm) return@GameButton
+                        makingFilm = true
+                        scope.launch {
+                            try {
+                                onShareFilm(film)
+                            } finally {
+                                makingFilm = false
+                            }
+                        }
+                    }
+                }
+            }
             if (!painting.isImported) {
                 Spacer(Modifier.height(14.dp))
                 if (varnished) {
@@ -201,6 +234,7 @@ fun WinScreen(
                 } else {
                     GameButton("✨ " + stringResource(R.string.varnish), Play.Coral, Color.White) {
                         if (sheen.isRunning) return@GameButton
+                        showFilm = false
                         onVarnish()
                         scope.launch {
                             // On montre la toile peinte en entier pendant que le reflet passe.

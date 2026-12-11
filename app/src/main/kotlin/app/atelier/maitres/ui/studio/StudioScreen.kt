@@ -48,6 +48,8 @@ import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.RestartAlt
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.Settings
+import app.atelier.maitres.ui.settings.SettingsSheet
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -168,7 +170,8 @@ private fun Studio(state: StudioState, career: Career, onBack: () -> Unit) {
     // La toute première toile se fait accompagnée, pas à pas.
     val tour = remember {
         val first = !career.guidedDone && state.session.paintedCount == 0 && career.finishedCount(state.allPaintings) == 0
-        if (first) GuidedTour() else null
+        // Ou bien le joueur l'a redemandée dans les réglages.
+        if (first || career.tourRequested) GuidedTour() else null
     }
     val guiding = tour != null && !tour.finished
     var showHint by remember { mutableStateOf(state.session.paintedCount == 0 && tour == null) }
@@ -176,13 +179,14 @@ private fun Studio(state: StudioState, career: Career, onBack: () -> Unit) {
     val context = LocalContext.current
     val view = LocalView.current
     val look = atelierLook()
-    var soundOn by remember { mutableStateOf(career.soundOn) }
-    var musicOn by remember { mutableStateOf(career.musicOn) }
+    // Réglés dans la feuille des réglages, ouverte d'ici comme de l'accueil.
+    val soundOn by career.soundFlow.collectAsState()
+    val musicOn by career.musicFlow.collectAsState()
+    var settings by remember { mutableStateOf(false) }
     var inFront by remember { mutableStateOf(true) }
     val sound = remember { runCatching { StudioSound(context.applicationContext, painting.era, painting.id.hashCode()) }.getOrNull() }
     DisposableEffect(sound) { onDispose { sound?.release() } }
     val musicVolume by career.musicVolumeFlow.collectAsState()
-    var volumeDialog by remember { mutableStateOf(false) }
     // Avant prepare() : la musique s'ouvre directement au bon volume.
     LaunchedEffect(sound, musicVolume) { sound?.musicVolume(musicVolume) }
     LaunchedEffect(sound) { sound?.prepare() }
@@ -313,54 +317,6 @@ private fun Studio(state: StudioState, career: Career, onBack: () -> Unit) {
                         Box(Modifier.fillMaxWidth(shown).fillMaxHeight().clip(RoundedCornerShape(2.dp)).background(look.progress))
                     }
                 }
-                if (sound != null) {
-                    WallButton(look, onClick = {
-                        soundOn = !soundOn
-                        career.soundOn = soundOn
-                        if (soundOn) sound.hello()
-                    }) {
-                        Icon(
-                            if (soundOn) Icons.AutoMirrored.Outlined.VolumeUp else Icons.AutoMirrored.Outlined.VolumeOff,
-                            contentDescription = stringResource(if (soundOn) R.string.sound_mute else R.string.sound_unmute),
-                        )
-                    }
-                }
-                // Maintenir pour voir l'original : on le compare à son propre travail.
-                val peekHold = stringResource(R.string.peek_hold)
-                val peekOn = stringResource(R.string.peek_on)
-                val peekOff = stringResource(R.string.peek_off)
-                val peekShow = stringResource(R.string.peek_show)
-                val peekHide = stringResource(R.string.peek_hide)
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .size(48.dp)
-                        .eyePulse(eyeTip || (guiding && tour?.step == 3))
-                        .padding(2.dp)
-                        .wallButtonShadow(look)
-                        .clip(CircleShape)
-                        .background(if (peek) MaterialTheme.colorScheme.secondaryContainer else look.button)
-                        .border(1.5.dp, look.buttonEdge, CircleShape)
-                        .pointerInput(Unit) {
-                            detectTapGestures(onPress = {
-                                peek = true
-                                tryAwaitRelease()
-                                peek = false
-                            })
-                        }
-                        // Avec TalkBack, maintenir n'a pas de sens : l'action bascule l'original.
-                        .semantics {
-                            role = Role.Button
-                            contentDescription = peekHold
-                            stateDescription = if (peek) peekOn else peekOff
-                            onClick(label = if (peek) peekHide else peekShow) {
-                                peek = !peek
-                                true
-                            }
-                        },
-                ) {
-                    Icon(Icons.Outlined.Visibility, contentDescription = null, tint = if (peek) MaterialTheme.colorScheme.onSecondaryContainer else look.ink)
-                }
                 Box {
                     WallButton(look, onClick = { menu = true }) {
                         Icon(Icons.Outlined.MoreVert, contentDescription = stringResource(R.string.more_options))
@@ -374,30 +330,6 @@ private fun Studio(state: StudioState, career: Career, onBack: () -> Unit) {
                                 scope.launch { state.camera.animateToOverview() }
                             },
                         )
-                        if (sound != null) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(if (musicOn) R.string.music_off else R.string.music_on)) },
-                                leadingIcon = { Icon(if (musicOn) Icons.Outlined.MusicOff else Icons.Outlined.MusicNote, contentDescription = null) },
-                                onClick = {
-                                    menu = false
-                                    musicOn = !musicOn
-                                    career.musicOn = musicOn
-                                    // Demander la musique, c'est aussi vouloir du son.
-                                    if (musicOn && !soundOn) {
-                                        soundOn = true
-                                        career.soundOn = true
-                                    }
-                                },
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.music_volume_menu)) },
-                                leadingIcon = { Icon(Icons.AutoMirrored.Outlined.VolumeUp, contentDescription = null) },
-                                onClick = {
-                                    menu = false
-                                    volumeDialog = true
-                                },
-                            )
-                        }
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.matter_menu, stringResource(state.matter.labelRes).lowercase())) },
                             leadingIcon = { Icon(Icons.Outlined.Brush, contentDescription = null) },
@@ -412,6 +344,14 @@ private fun Studio(state: StudioState, career: Career, onBack: () -> Unit) {
                             onClick = {
                                 menu = false
                                 share()
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.settings)) },
+                            leadingIcon = { Icon(Icons.Outlined.Settings, contentDescription = null) },
+                            onClick = {
+                                menu = false
+                                settings = true
                             },
                         )
                         DropdownMenuItem(
@@ -430,10 +370,13 @@ private fun Studio(state: StudioState, career: Career, onBack: () -> Unit) {
                 PaintCanvas(state, peekOriginal = peek, look = look, modifier = Modifier.fillMaxSize().testTag(TAG_TOILE))
 
                 HintBanner(visible = showHint, look = look, modifier = Modifier.align(Alignment.TopCenter).padding(12.dp))
-                EyeTip(visible = eyeTip, look = look, onDismiss = { eyeTip = false }, modifier = Modifier.align(Alignment.TopEnd).padding(end = 8.dp, top = 2.dp))
+                EyeTip(visible = eyeTip, look = look, onDismiss = { eyeTip = false }, modifier = Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = 64.dp))
                 ToastPill(state.toast, Modifier.align(Alignment.TopCenter).padding(top = 14.dp))
                 if (tour != null) {
-                    GuidedTourEffects(tour, state, peek) { career.guidedDone = true }
+                    GuidedTourEffects(tour, state, peek) {
+                        career.guidedDone = true
+                        career.tourRequested = false
+                    }
                     GuidedCard(
                         tour,
                         onNext = { tour.advance(state.camera.zoom) },
@@ -450,16 +393,61 @@ private fun Studio(state: StudioState, career: Career, onBack: () -> Unit) {
                     FloatingTool(Icons.AutoMirrored.Outlined.Undo, stringResource(R.string.undo), look, enabled = state.session.canUndo) { state.undo() }
                     FloatingTool(Icons.AutoMirrored.Outlined.Redo, stringResource(R.string.redo), look, enabled = state.session.canRedo) { state.redo() }
                 }
-                state.version
-                val mistakes = state.session.mistakeCount
-                FloatingTool(
-                    Icons.Outlined.CenterFocusStrong,
-                    if (mistakes > 0) pluralStringResource(R.plurals.find_mistake, mistakes, mistakes) else stringResource(R.string.find_area),
-                    look,
-                    enabled = true,
-                    badge = mistakes,
-                    modifier = Modifier.align(Alignment.BottomEnd).padding(12.dp).testTag(TAG_TROUVER),
-                ) { scope.launch { state.findNextRegion() } }
+                // À droite, à portée de pouce : l'original (maintenir) et « trouver », écrits en toutes lettres.
+                Row(
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    val peekHold = stringResource(R.string.peek_hold)
+                    val peekOn = stringResource(R.string.peek_on)
+                    val peekOff = stringResource(R.string.peek_off)
+                    val peekShow = stringResource(R.string.peek_show)
+                    val peekHide = stringResource(R.string.peek_hide)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .eyePulse(eyeTip || (guiding && tour?.step == 3))
+                            .height(48.dp)
+                            .wallButtonShadow(look, RoundedCornerShape(24.dp))
+                            .clip(RoundedCornerShape(24.dp))
+                            .background(if (peek) MaterialTheme.colorScheme.secondaryContainer else look.button)
+                            .border(1.5.dp, look.buttonEdge, RoundedCornerShape(24.dp))
+                            .pointerInput(Unit) {
+                                detectTapGestures(onPress = {
+                                    peek = true
+                                    tryAwaitRelease()
+                                    peek = false
+                                })
+                            }
+                            // Avec TalkBack, maintenir n'a pas de sens : l'action bascule l'original.
+                            .semantics(mergeDescendants = true) {
+                                role = Role.Button
+                                contentDescription = peekHold
+                                stateDescription = if (peek) peekOn else peekOff
+                                onClick(label = if (peek) peekHide else peekShow) {
+                                    peek = !peek
+                                    true
+                                }
+                            }
+                            .padding(horizontal = 14.dp),
+                    ) {
+                        val ink = if (peek) MaterialTheme.colorScheme.onSecondaryContainer else look.ink
+                        Icon(Icons.Outlined.Visibility, contentDescription = null, tint = ink, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.peek_label), color = ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    }
+                    state.version
+                    val mistakes = state.session.mistakeCount
+                    PillTool(
+                        Icons.Outlined.CenterFocusStrong,
+                        stringResource(R.string.find_label),
+                        if (mistakes > 0) pluralStringResource(R.plurals.find_mistake, mistakes, mistakes) else stringResource(R.string.find_area),
+                        look,
+                        badge = mistakes,
+                        modifier = Modifier.testTag(TAG_TROUVER),
+                    ) { scope.launch { state.findNextRegion() } }
+                }
             }
             PaletteBar(
                 state,
@@ -471,7 +459,7 @@ private fun Studio(state: StudioState, career: Career, onBack: () -> Unit) {
 
         if (state.pickerOpen) ColorPickerSheet(state)
 
-        if (volumeDialog) MusicVolumeDialog(career, onDismiss = { volumeDialog = false })
+        if (settings) SettingsSheet(career, onDismiss = { settings = false })
 
         if (chooseMatter) {
             MatterChooser(
@@ -513,6 +501,24 @@ private fun Studio(state: StudioState, career: Career, onBack: () -> Unit) {
                     scope.launch { state.camera.animateToOverview() }
                 },
                 onVarnish = { if (soundOn) sound?.varnish() },
+                onShareFilm = { film ->
+                    runCatching {
+                        val uri = FilmVideo.make(context, film, painting.title)
+                        val send = Intent(Intent.ACTION_SEND).apply {
+                            type = "video/mp4"
+                            putExtra(Intent.EXTRA_STREAM, uri)
+                            if (!painting.isImported) {
+                                putExtra(Intent.EXTRA_TEXT, context.getString(R.string.share_text, painting.title, painting.artist))
+                            }
+                            clipData = ClipData.newRawUri(null, uri)
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        context.startActivity(Intent.createChooser(send, context.getString(R.string.film_share)))
+                    }.onFailure { e ->
+                        if (e is kotlinx.coroutines.CancellationException) throw e
+                        Toast.makeText(context, R.string.film_failed, Toast.LENGTH_SHORT).show()
+                    }
+                },
             )
             BackHandler { state.showCompletion = false }
         }
@@ -613,19 +619,12 @@ private fun HintBanner(visible: Boolean, look: AtelierLook, modifier: Modifier =
 private fun EyeTip(visible: Boolean, look: AtelierLook, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
     AnimatedVisibility(
         visible = visible,
-        enter = fadeIn() + slideInVertically { -it / 3 },
+        enter = fadeIn() + slideInVertically { it / 3 },
         exit = fadeOut(),
         modifier = modifier,
     ) {
         val paper = if (look.evening) Color(0xF21E140E) else Color(0xF7FFFCF5)
         Column(horizontalAlignment = Alignment.End, modifier = Modifier.widthIn(max = 280.dp)) {
-            // La pointe, sous le centre de l'œil (barre : 10 dp de marge, menu de 48 dp, œil de 48 dp).
-            androidx.compose.foundation.Canvas(Modifier.padding(end = 66.dp).size(16.dp, 9.dp)) {
-                val path = androidx.compose.ui.graphics.Path().apply {
-                    moveTo(size.width / 2f, 0f); lineTo(size.width, size.height); lineTo(0f, size.height); close()
-                }
-                drawPath(path, paper)
-            }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
@@ -638,6 +637,13 @@ private fun EyeTip(visible: Boolean, look: AtelierLook, onDismiss: () -> Unit, m
                 Icon(Icons.Outlined.Visibility, contentDescription = null, tint = Play.Coral, modifier = Modifier.size(22.dp))
                 Spacer(Modifier.width(10.dp))
                 Text(stringResource(R.string.peek_tip), style = MaterialTheme.typography.bodyMedium, color = look.ink)
+            }
+            // La pointe, au-dessus du bouton « Original » (marge de 12 dp, « Trouver » d'environ 110 dp).
+            androidx.compose.foundation.Canvas(Modifier.padding(end = 150.dp).size(16.dp, 9.dp)) {
+                val path = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(0f, 0f); lineTo(size.width, 0f); lineTo(size.width / 2f, size.height); close()
+                }
+                drawPath(path, paper)
             }
         }
     }
@@ -659,8 +665,57 @@ private fun Modifier.eyePulse(active: Boolean): Modifier {
 }
 
 /** Ombre légère des boutons posés sur le mur, le jour seulement : le soir, la lampe n'en fait pas. */
-private fun Modifier.wallButtonShadow(look: AtelierLook) =
-    if (look.buttonShadow) shadow(2.dp, CircleShape, ambientColor = Color(0xFF3C1E0A), spotColor = Color(0xFF3C1E0A)) else this
+private fun Modifier.wallButtonShadow(look: AtelierLook, shape: androidx.compose.ui.graphics.Shape = CircleShape) =
+    if (look.buttonShadow) shadow(2.dp, shape, ambientColor = Color(0xFF3C1E0A), spotColor = Color(0xFF3C1E0A)) else this
+
+/** Bouton en gélule, icône et mot : « Trouver ». La pastille corail compte les zones à reprendre. */
+@Composable
+private fun PillTool(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    description: String,
+    look: AtelierLook,
+    modifier: Modifier = Modifier,
+    badge: Int = 0,
+    onClick: () -> Unit,
+) {
+    Box(modifier) {
+        Surface(
+            onClick = onClick,
+            shape = RoundedCornerShape(24.dp),
+            color = look.button,
+            contentColor = look.ink,
+            border = BorderStroke(1.5.dp, look.buttonEdge),
+            modifier = Modifier
+                .height(48.dp)
+                .wallButtonShadow(look, RoundedCornerShape(24.dp))
+                .semantics(mergeDescendants = true) { contentDescription = description },
+        ) {
+            Row(Modifier.padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(label, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.clearAndSetSemantics {})
+            }
+        }
+        if (badge > 0) {
+            Text(
+                if (badge > 99) "99+" else badge.toString(),
+                color = Color.White,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .offset(x = 4.dp, y = (-4).dp)
+                    .clearAndSetSemantics {}
+                    .widthIn(min = 20.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(Play.Coral)
+                    .padding(horizontal = 5.dp, vertical = 2.dp),
+            )
+        }
+    }
+}
 
 /** Bouton rond bordé, crème le jour, brun sombre le soir : lisible sur le mur comme sur la toile. */
 @Composable

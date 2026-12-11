@@ -407,4 +407,47 @@
     <string name="journal_card_go">Apri</string>
     <string name="intro_medium">olio su tela, 2026</string>
     <string name="guide_language">it</string>
+
+    <!-- Refonte de l'interface (2026-12) : onglets, accueil, filtres, réglages, film. -->
+    <string name="nav_home">Home</string>
+    <string name="nav_paintings">Quadri</string>
+    <string name="nav_museum">Museo</string>
+    <string name="nav_journal">Taccuino</string>
+    <string name="settings">Impostazioni</string>
+    <string name="settings_sound">Suoni del pennello</string>
+    <string name="settings_music">Musica</string>
+    <string name="settings_tour">Rivedi la visita guidata</string>
+    <string name="settings_tour_done">La visita guidata tornerà con il tuo prossimo quadro.</string>
+    <string name="settings_about">Informazioni e privacy</string>
+    <string name="home_continue_q">riprendiamo da dove eri rimasto?</string>
+    <string name="continue_painting">Continua</string>
+    <string name="gallery_title">I quadri</string>
+    <string name="gallery_count">%1$d / %2$d finiti</string>
+    <string name="filter_all">Tutti</string>
+    <string name="filter_todo">Da dipingere</string>
+    <string name="filter_started">In corso</string>
+    <string name="filter_done">Finiti</string>
+    <string name="filter_all_eras">Tutte le epoche</string>
+    <string name="filter_empty">Ancora nessun quadro qui.</string>
+    <string name="era_impressionnisme">Impressionismo</string>
+    <string name="era_postimpressionnisme">Postimpressionismo</string>
+    <string name="era_japon">Giappone</string>
+    <string name="era_renaissance">Antichi maestri</string>
+    <string name="era_romantisme">Romanticismo</string>
+    <string name="era_expressionnisme">Espressionismo</string>
+    <string name="era_amerique">America</string>
+    <string name="locked_section">Da sbloccare (%1$d)</string>
+    <string name="locked_next">Prossimo: %1$s, mancano %2$s tocchi</string>
+    <string name="import_photo">dipingi la mia foto</string>
+    <string name="level_colours">%1$d colori</string>
+    <string name="paint_go">Dipingi!</string>
+    <string name="peek_label">Originale</string>
+    <string name="find_label">Trova</string>
+    <string name="welcome_first_cta">Il mio primo quadro</string>
+    <string name="welcome_skip">Lo conosco già, vedi i quadri</string>
+    <string name="film_play">Rivedi il film</string>
+    <string name="film_share">Condividi il film</string>
+    <string name="film_making">Preparo il film…</string>
+    <string name="film_failed">Impossibile creare il film.</string>
+    <string name="film_before_after">Prima / dopo</string>
 </resources>
