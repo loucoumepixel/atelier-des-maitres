@@ -110,6 +110,16 @@ class StudioState(
     private val difficulty = loaded.difficulty
     private val mult = if (daily) 2 else 1
 
+    /**
+     * L'ordre dans lequel chaque zone a été réussie (1, 2, 3… ; 0 tant qu'elle ne l'est pas,
+     * ou pour une toile commencée avant le film) : le film de fin la rejoue dans cet ordre.
+     */
+    val paintOrder: IntArray = repository.readOrder(loaded.painting, loaded.difficulty, canvas.regionCount).also { order ->
+        // Une zone juste sans rang (toile commencée avant la mise à jour) passe en tête du film.
+        for (r in order.indices) if (!session.isFaithful(r)) order[r] = 0
+    }
+    private var paintStep = paintOrder.maxOrNull() ?: 0
+
     /** Seules les zones au-delà du meilleur score déjà atteint rapportent des touches. */
     private var highWater = maxOf(career.highWater(painting, difficulty), session.faithfulCount)
     private val coloursDone = career.coloursDone(painting, difficulty).toMutableSet()
@@ -269,6 +279,10 @@ class StudioState(
 
     private fun commit(changed: IntArray) {
         if (changed.isEmpty()) return
+        for (r in changed) {
+            if (!session.isFaithful(r)) paintOrder[r] = 0
+            else if (paintOrder[r] == 0) paintOrder[r] = ++paintStep
+        }
         renderer.refresh(changed)
         version++
         dirty = true
@@ -352,6 +366,7 @@ class StudioState(
             session.faithfulCount,
             CanvasPreview(renderer.cleanPixels(), renderer.width, renderer.height),
         )
+        repository.saveOrder(loaded.painting, loaded.difficulty, paintOrder.copyOf())
     }
 
     private companion object {

@@ -51,6 +51,10 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import app.atelier.maitres.R
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import app.atelier.maitres.core.Difficulty
 import app.atelier.maitres.core.PaintByNumber
 import app.atelier.maitres.core.Segmenter
@@ -91,7 +95,7 @@ import kotlin.math.sin
  * retrouve son rang et sa série de jours.
  */
 @Composable
-fun WelcomeScreen(career: Career, onEnter: () -> Unit) {
+fun WelcomeScreen(career: Career, onEnter: () -> Unit, onSkip: () -> Unit = onEnter) {
     val context = LocalContext.current
     val density = LocalDensity.current
     val colors = LocalPlayColors.current
@@ -257,7 +261,7 @@ fun WelcomeScreen(career: Career, onEnter: () -> Unit) {
             }
             Spacer(Modifier.height(22.dp))
             BrushStrokeButton(
-                label = stringResource(if (returning) R.string.welcome_cta_back else R.string.welcome_cta),
+                label = stringResource(if (returning) R.string.welcome_cta_back else R.string.welcome_first_cta),
                 onClick = onEnter,
                 animate = animate,
                 modifier = Modifier.appear(shown, 4),
@@ -265,6 +269,22 @@ fun WelcomeScreen(career: Career, onEnter: () -> Unit) {
                 labelStyle = TextStyle(fontFamily = Fraunces, fontWeight = FontWeight.ExtraBold, fontSize = 21.sp),
                 labelColor = Color.White,
             )
+            if (!returning) {
+                Text(
+                    stringResource(R.string.welcome_skip),
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = colors.kraft,
+                    textDecoration = TextDecoration.Underline,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .appear(shown, 5)
+                        .fillMaxWidth()
+                        .padding(top = 8.dp)
+                        .clickable(role = Role.Button, onClick = onSkip)
+                        .padding(vertical = 12.dp),
+                )
+            }
         }
     }
 }

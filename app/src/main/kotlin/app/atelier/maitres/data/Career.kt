@@ -55,7 +55,15 @@ class Career(context: Context, private val repository: PaintingRepository) {
 
     var soundOn: Boolean
         get() = prefs.getBoolean(SOUND, true)
-        set(value) = prefs.edit().putBoolean(SOUND, value).apply()
+        set(value) {
+            prefs.edit().putBoolean(SOUND, value).apply()
+            _sound.value = value
+        }
+
+    private val _sound = MutableStateFlow(prefs.getBoolean(SOUND, true))
+
+    /** Les bruits du pinceau sont-ils voulus ? Suit [soundOn], réglable depuis n'importe quel écran. */
+    val soundFlow: StateFlow<Boolean> = _sound.asStateFlow()
 
     /** La petite musique de piano, en fond dans l'atelier. */
     var musicOn: Boolean
@@ -209,6 +217,14 @@ class Career(context: Context, private val repository: PaintingRepository) {
         get() = prefs.getBoolean(GUIDED_DONE, false)
         set(value) = prefs.edit().putBoolean(GUIDED_DONE, value).apply()
 
+    /**
+     * Le joueur a demandé à revoir la visite guidée depuis les réglages : elle accompagne la
+     * prochaine toile ouverte, même entamée.
+     */
+    var tourRequested: Boolean
+        get() = prefs.getBoolean(TOUR_REQUESTED, false)
+        set(value) = prefs.edit().putBoolean(TOUR_REQUESTED, value).apply()
+
     /** Toiles du catalogue terminées au moins à un niveau. */
     fun finishedCount(paintings: List<Painting>): Int = paintings.count { p -> stars(p).any { it } }
 
@@ -330,6 +346,7 @@ class Career(context: Context, private val repository: PaintingRepository) {
         private const val ANNOUNCED = "achievements_announced"
         private const val REVIEW_ASKED = "review_asked"
         private const val GUIDED_DONE = "guided_done"
+        private const val TOUR_REQUESTED = "tour_requested"
     }
 }
 

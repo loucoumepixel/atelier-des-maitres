@@ -16,7 +16,8 @@ import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeUp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.atelier.maitres.core.Difficulty
-import app.atelier.maitres.ui.gallery.GalleryScreen
+import app.atelier.maitres.ui.home.AtelierShell
+import app.atelier.maitres.ui.home.Tab
 import app.atelier.maitres.ui.museum.MuseumScreen
 import app.atelier.maitres.ui.studio.StudioScreen
 import app.atelier.maitres.ui.studio.TAG_TOILE
@@ -47,26 +48,39 @@ class ParcoursEcransTest {
     }
 
     @Test
-    fun accueilPuisGalerie() {
+    fun accueilPuisOnglets() {
         var entre by mutableStateOf(false)
+        var onglet by mutableStateOf(Tab.HOME)
         rule.setContent {
             AtelierTheme {
                 if (!entre) {
                     WelcomeScreen(career = app.career, onEnter = { entre = true })
                 } else {
-                    GalleryScreen(app.repository, app.career, onOpen = { _, _ -> }, onMuseum = {})
+                    AtelierShell(app.repository, app.career, tab = onglet, onTab = { onglet = it }, onOpen = { _, _ -> })
                 }
             }
         }
-        // Le bouton d'entrée dit « À vos pinceaux ! » la première fois, « On continue ! » ensuite.
-        val boutons = listOf(R.string.welcome_cta, R.string.welcome_cta_back).map { rule.activity.getString(it) }
+        // Le bouton d'entrée : « Ma première toile » la première fois, « On continue ! » ensuite.
+        val boutons = listOf(R.string.welcome_first_cta, R.string.welcome_cta_back).map { rule.activity.getString(it) }
         val entrer = boutons.map { hasText(it) }.reduce { a, b -> a or b }
         rule.waitUntil(30_000) { rule.onAllNodes(entrer).fetchSemanticsNodes().isNotEmpty() }
         rule.onAllNodes(entrer)[0].performClick()
         rule.waitUntil(10_000) { entre }
-        laisserVivre(4_000)
+        laisserVivre(3_000)
         rule.onRoot().performTouchInput { swipeUp() }
-        laisserVivre(2_000)
+        // Chaque onglet s'ouvre depuis la barre du bas, puis on revient à l'accueil.
+        for (t in listOf(Tab.PAINTINGS, Tab.MUSEUM, Tab.JOURNAL, Tab.HOME)) {
+            rule.onNodeWithTag("onglet_${t.name}").performClick()
+            rule.waitUntil(10_000) { onglet == t }
+            laisserVivre(2_500)
+        }
+        // Les filtres des toiles réagissent au doigt.
+        rule.onNodeWithTag("onglet_${Tab.PAINTINGS.name}").performClick()
+        laisserVivre(1_500)
+        for (filtre in listOf(R.string.filter_started, R.string.filter_done, R.string.filter_all)) {
+            rule.onAllNodes(hasText(rule.activity.getString(filtre), substring = true))[0].performClick()
+            laisserVivre(1_000)
+        }
     }
 
     @Test

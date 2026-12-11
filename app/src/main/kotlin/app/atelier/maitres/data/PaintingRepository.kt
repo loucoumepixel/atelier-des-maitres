@@ -39,6 +39,9 @@ data class PaintingStats(val difficulty: Difficulty, val faithful: Int, val tota
     val isComplete: Boolean get() = total > 0 && faithful == total
 }
 
+/** Où en est une toile : jamais commencée, en cours, ou finie à au moins un niveau. */
+enum class PaintingStatus { NEW, STARTED, FINISHED }
+
 /** Les pixels de la toile du joueur, copiés sur le thread principal pour en tirer l'aperçu de la galerie. */
 class CanvasPreview(val pixels: IntArray, val width: Int, val height: Int)
 
@@ -218,6 +221,7 @@ class PaintingRepository(private val context: Context) {
                 prefs.edit()
                     .putString(statsKey(painting, difficulty), "$faithful/${fills.size}")
                     .putString(lastKey(painting), difficulty.name)
+                    .putString(LAST_PLAYED, "${painting.id}|${difficulty.name}")
                     .apply()
                 _statsVersion.value++
             }
@@ -228,6 +232,7 @@ class PaintingRepository(private val context: Context) {
         appScope.launch {
             saveLock.withLock {
                 progressFile(painting, difficulty).delete()
+                orderFile(painting, difficulty).delete()
                 // L'aperçu montre le dernier niveau joué : il ne vaut plus rien si c'est celui qu'on efface.
                 if (lastDifficulty(painting) == difficulty) {
                     previewFile(painting).delete()
@@ -248,6 +253,67 @@ class PaintingRepository(private val context: Context) {
     /** Dernier niveau joué sur cette toile, pour la reprendre en un geste. */
     fun lastDifficulty(painting: Painting): Difficulty? =
         prefs.getString(lastKey(painting), null)?.let { name -> Difficulty.entries.firstOrNull { it.name == name } }
+
+    /**
+     * La dernière toile peinte et son niveau, pour la reprendre d'un geste depuis l'accueil.
+     * Une toile finie à ce niveau ne se « reprend » plus : on cherche alors la toile en cours la
+     * plus avancée.
+     */
+    fun lastPlayed(): Pair<Painting, Difficulty>? {
+        val raw = prefs.getString(LAST_PLAYED, null)
+        if (raw != null) {
+            val parts = raw.split('|')
+            val painting = painting(parts[0])
+            val difficulty = parts.getOrNull(1)?.let { name -> Difficulty.entries.firstOrNull { it.name == name } }
+            if (painting != null && difficulty != null) {
+                val stat = stats(painting).firstOrNull { it.difficulty == difficulty }
+                if (stat != null && stat.faithful > 0 && !stat.isComplete) return painting to difficulty
+            }
+        }
+        return _paintings.value
+            .flatMap { p -> stats(p).filter { it.faithful > 0 && !it.isComplete }.map { Triple(p, it.difficulty, it.fraction) } }
+            .maxByOrNull { it.third }
+            ?.let { it.first to it.second }
+    }
+
+    /** Où en est une toile, pour les filtres de la galerie. */
+    fun status(painting: Painting): PaintingStatus {
+        val stats = stats(painting)
+        return when {
+            stats.any { it.isComplete } -> PaintingStatus.FINISHED
+            stats.any { it.faithful > 0 } -> PaintingStatus.STARTED
+            else -> PaintingStatus.NEW
+        }
+    }
+
+    // ------------------------------------------------------------------ ordre de la peinture
+
+    /**
+     * L'ordre dans lequel le joueur a réussi chaque zone (1, 2, 3… ; 0 si inconnu), pour
+     * rejouer la toile en film à la fin.
+     */
+    fun saveOrder(painting: Painting, difficulty: Difficulty, order: IntArray) {
+        appScope.launch {
+            saveLock.withLock {
+                runCatching {
+                    orderFile(painting, difficulty).write { out ->
+                        val data = java.io.DataOutputStream(out)
+                        data.writeInt(order.size)
+                        for (v in order) data.writeInt(v)
+                        data.flush()
+                    }
+                }
+            }
+        }
+    }
+
+    fun readOrder(painting: Painting, difficulty: Difficulty, regions: Int): IntArray = runCatching {
+        orderFile(painting, difficulty).openRead().use { input ->
+            val data = java.io.DataInputStream(input.buffered())
+            val n = data.readInt()
+            if (n != regions) IntArray(regions) else IntArray(n) { data.readInt() }
+        }
+    }.getOrElse { IntArray(regions) }
 
     // ------------------------------------------------------------------ aperçu de la galerie
 
@@ -305,6 +371,7 @@ class PaintingRepository(private val context: Context) {
     private fun lastKey(p: Painting) = "last_${p.id}"
 
     private fun canvasFile(p: Painting, d: Difficulty) = File(canvasDir, "${p.id}_${d.name}_v$CANVAS_FORMAT.pbn")
+    private fun orderFile(p: Painting, d: Difficulty) = AtomicFile(File(progressDir, "${p.id}_${d.name}.ord"))
     private fun progressFile(p: Painting, d: Difficulty) = AtomicFile(File(progressDir, "${p.id}_${d.name}.prg"))
 
     // ------------------------------------------------------------------ imports
@@ -407,6 +474,7 @@ class PaintingRepository(private val context: Context) {
     companion object {
         /** Côté long de l'image de travail : assez fin pour des contours nets une fois zoomé. */
         const val WORKING_SIZE = 1200
+        private const val LAST_PLAYED = "last_played"
         private const val THUMBNAIL_SIZE = 480
         private const val ARTWORK_SIZE = 1600
         private const val IMPORT_SIZE = 1600

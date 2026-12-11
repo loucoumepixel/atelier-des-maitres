@@ -147,6 +147,9 @@ class CanvasRenderer(
      * Copie des pixels de la toile sans le hachurage de la couleur active, pour l'aperçu de la
      * galerie. À appeler sur le thread principal ; la réduction se fait ensuite ailleurs.
      */
+    /** La toile vierge : papier et contours, sans numéros. Pour le film de fin. */
+    fun blankPixels(): IntArray = paper.copyOf()
+
     fun cleanPixels(): IntArray {
         val out = pixels.copyOf()
         if (highlight >= 0) {

@@ -411,4 +411,47 @@
     <!-- Le cartel du musée sous la toile de l'intro du studio. -->
     <string name="intro_medium">huile sur toile, 2026</string>
     <string name="guide_language">fr</string>
+
+    <!-- Refonte de l'interface (2026-12) : onglets, accueil, filtres, réglages, film. -->
+    <string name="nav_home">Accueil</string>
+    <string name="nav_paintings">Toiles</string>
+    <string name="nav_museum">Musée</string>
+    <string name="nav_journal">Carnet</string>
+    <string name="settings">Réglages</string>
+    <string name="settings_sound">Bruits du pinceau</string>
+    <string name="settings_music">Musique</string>
+    <string name="settings_tour">Revoir la visite guidée</string>
+    <string name="settings_tour_done">La visite guidée reviendra à votre prochaine toile.</string>
+    <string name="settings_about">À propos et confidentialité</string>
+    <string name="home_continue_q">on reprend où vous en étiez ?</string>
+    <string name="continue_painting">Continuer</string>
+    <string name="gallery_title">Les toiles</string>
+    <string name="gallery_count">%1$d / %2$d finies</string>
+    <string name="filter_all">Toutes</string>
+    <string name="filter_todo">À peindre</string>
+    <string name="filter_started">En cours</string>
+    <string name="filter_done">Finies</string>
+    <string name="filter_all_eras">Toutes les époques</string>
+    <string name="filter_empty">Aucune toile ici pour l\'instant.</string>
+    <string name="era_impressionnisme">Impressionnisme</string>
+    <string name="era_postimpressionnisme">Postimpressionnisme</string>
+    <string name="era_japon">Japon</string>
+    <string name="era_renaissance">Maîtres anciens</string>
+    <string name="era_romantisme">Romantisme</string>
+    <string name="era_expressionnisme">Expressionnisme</string>
+    <string name="era_amerique">Amérique</string>
+    <string name="locked_section">À débloquer (%1$d)</string>
+    <string name="locked_next">Prochaine : %1$s, encore %2$s touches</string>
+    <string name="import_photo">peindre ma photo</string>
+    <string name="level_colours">%1$d couleurs</string>
+    <string name="paint_go">Peindre !</string>
+    <string name="peek_label">Original</string>
+    <string name="find_label">Trouver</string>
+    <string name="welcome_first_cta">Ma première toile</string>
+    <string name="welcome_skip">Je connais déjà, voir les toiles</string>
+    <string name="film_play">Revoir le film</string>
+    <string name="film_share">Partager le film</string>
+    <string name="film_making">Le film se prépare…</string>
+    <string name="film_failed">Le film n\'a pas pu être fabriqué.</string>
+    <string name="film_before_after">Avant / après</string>
 </resources>
