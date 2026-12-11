@@ -78,7 +78,8 @@ Jeux › Puzzle (ou Occasionnel). La catégorie Application › Art et design co
 - **Publicités** : non.
 - **Accès à l'application** : toutes les fonctionnalités sont accessibles sans identifiants.
 - **Classification du contenu** : catégorie « Jeu ». Aucune violence, langage grossier, substance, jeu d'argent ; pas d'interaction entre utilisateurs ; pas de partage de position ; pas d'achats numériques. **Nudité** : aucune depuis le retrait de La Naissance de Vénus et de La Liberté guidant le peuple ; décocher la case « nudité » dans le questionnaire pour obtenir la classification tout public (PEGI 3).
-- **Public cible** : 13 ans et plus (un public « enfants » soumet l'application au programme Familles et à des exigences supplémentaires).
+- **Public cible** : 9-12 ans, 13-15 ans, 16-17 ans et 18 ans et plus (décembre 2026, pour viser la pastille « Recommandé par les enseignants »). Avec une tranche de moins de 13 ans, le jeu entre dans le programme Familles : il le respecte déjà (aucune donnée, aucune pub, aucun SDK tiers, aucune autorisation). Ne jamais ajouter de pub, de mesure d'audience ou de connexion Internet sans revoir ces règles.
+- **Attrait pour les enfants** (question posée quand une tranche de moins de 13 ans est cochée) : oui.
 - **Application d'actualités / santé / gouvernementale / financière** : non.
 
 ## English
